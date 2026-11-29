@@ -62,12 +62,17 @@ const selectedWeek = ref(localDate(new Date()));
 const dates = computed(() => weekDates(selectedWeek.value));
 const total = computed(() => weekTotal(data.value.punches, data.value.shifts, today.value));
 const shownTotal = computed(() => weekTotal(data.value.punches, data.value.shifts, selectedWeek.value));
+const weekDays = computed(() => dates.value.map((date, index) => ({
+    date,
+    weekday: ['一', '二', '三', '四', '五', '六', '日'][index],
+    number: Number(date.slice(-2)),
+    total: dayStats(data.value.punches.filter(p => punchDate(p, data.value.shifts) === date), data.value.shifts).total,
+})));
 const todayStatuses = computed(() => todayShiftStatuses(data.value.punches, data.value.shifts, now.value));
-const days = computed(() => [...dates.value].reverse().filter(date => data.value.punches.some(p => punchDate(p, data.value.shifts) === date)).map(date => {
-    const punches = data.value.punches.filter(p => punchDate(p, data.value.shifts) === date).sort((a, b) => a.time.localeCompare(b.time));
+const days = computed(() => [selectedWeek.value].map(date => {
+    const punches = data.value.punches.filter(p => punchDate(p, data.value.shifts) === date).sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time));
     return { date, punches, ...dayStats(punches, data.value.shifts) };
 }));
-const collapsed = ref<string[]>([]);
 const notification = ref('');
 let notificationTimer = 0;
 function notify(message: string) {
@@ -90,6 +95,22 @@ function punch() {
     if (data.value.punches.some(p => p.date === record.date && p.time === record.time)) { notify('已签到，谢谢！'); return; }
     if (persist({ ...data.value, punches: [...data.value.punches, record] })) { notify(`打卡成功`); }
 }
+let punchTimer: ReturnType<typeof setTimeout> | undefined;
+function startLongPress(event: PointerEvent): void {
+    if (!event.isPrimary || event.button !== 0) {
+        return;
+    }
+    cancelLongPress();
+    punchTimer = setTimeout(() => {
+        punchTimer = undefined;
+        punch();
+    }, 500);
+}
+function cancelLongPress(): void {
+    clearTimeout(punchTimer);
+    punchTimer = undefined;
+}
+onUnmounted(cancelLongPress);
 function moveWeek(offset: number) {
     const date = new Date(`${selectedWeek.value}T12:00:00`);
     date.setDate(date.getDate() + offset * 7);
@@ -108,7 +129,7 @@ function editShift(shift?: Shift) {
     openModal('shift');
 }
 function editPunch(record?: Punch) {
-    punchForm.value = record ? { ...record } : { id: crypto.randomUUID(), date: today.value, time: localTime(new Date()), source: 'manual' };
+    punchForm.value = record ? { ...record } : { id: crypto.randomUUID(), date: page.value === 'records' ? selectedWeek.value : today.value, time: localTime(new Date()), source: 'manual' };
     formError.value = '';
     openModal('punch');
 }
@@ -124,7 +145,7 @@ function savePunch() {
     const current = new Date();
     if (p.date > localDate(current) || (p.date === localDate(current) && p.time > localTime(current))) { formError.value = '不能保存未来的打卡时间'; return; }
     if (data.value.punches.some(item => item.id !== p.id && item.date === p.date && item.time === p.time)) { formError.value = '该日期的这一秒已有打卡记录'; return; }
-    if (persist({ ...data.value, punches: [...data.value.punches.filter(item => item.id !== p.id), p] })) { selectedWeek.value = p.date; closeModal(); notify('记录已保存'); }
+    if (persist({ ...data.value, punches: [...data.value.punches.filter(item => item.id !== p.id), p] })) { selectedWeek.value = punchDate(p, data.value.shifts); closeModal(); notify('记录已保存'); }
 }
 function askDelete(kind: 'shift' | 'punch', id: string, label: string) {
     deleting.value = { kind, id, label };
@@ -146,122 +167,149 @@ function confirmDelete() {
                     <div class="screen-bezel">
                         <div class="machine-screen" :class="{ 'content-screen': page !== 'home' }">
                             <div v-if="page === 'home'" class="screen-home" :inert="!!modal">
-                            <div class="machine-date">{{ today.replaceAll('-', '.') }} <span>{{ now.toLocaleDateString('zh-CN', { weekday: 'long' }) }}</span></div>
-                            <time class="machine-clock">{{ localTime(now) }}</time>
-                            <div class="machine-week-total"><span>本周<br/>累计</span><strong>{{ duration(total) }}</strong></div>
-                            <section class="machine-today" aria-label="今日各时段打卡情况">
-                                <div class="machine-status-heading"><span>今日打卡</span><span>签到</span><span>签退</span></div>
-                                <div class="machine-status-list">
-                                    <div v-for="status in todayStatuses" :key="status.shift.id" class="machine-status-row">
-                                        <span class="machine-status-name">{{ status.shift.name }}</span>
-                                        <span :class="{ 'status-punched': /^\d{2}:\d{2}:\d{2}$/.test(status.incoming), 'status-active': status.incomingActive, 'status-pending': status.incoming === '未开启', 'status-missing': status.incoming === '未打卡' }">{{ status.incoming }}</span>
-                                        <span :class="{ 'status-punched': /^\d{2}:\d{2}:\d{2}$/.test(status.outgoing), 'status-active': status.outgoingActive, 'status-pending': status.outgoing === '未开启', 'status-missing': status.outgoing === '未打卡' }">{{ status.outgoing }}</span>
+                                <div class="machine-date">{{ today.replaceAll('-', '.') }} <span>{{
+                                    now.toLocaleDateString('zh-CN', { weekday: 'long' }) }}</span></div>
+                                <time class="machine-clock">{{ localTime(now) }}</time>
+                                <div class="machine-week-total"><span>本周<br />累计</span><strong>{{ duration(total)
+                                        }}</strong></div>
+                                <section class="machine-today" aria-label="今日各时段打卡情况">
+                                    <div class="machine-status-heading"><span>今日打卡</span><span>签到</span><span>签退</span>
                                     </div>
-                                    <p v-if="!todayStatuses.length" class="machine-status-empty">暂无打卡时段</p>
-                                </div>
-                            </section>
-                            <svg class="screen-wave" viewBox="0 0 708 240" preserveAspectRatio="none" aria-hidden="true">
-                                <path d="M0 146 C160 24 280 112 414 86 C550 66 602 12 708 0 V240 H0 Z" fill="currentColor" />
-                            </svg>
+                                    <div class="machine-status-list">
+                                        <div v-for="status in todayStatuses" :key="status.shift.id"
+                                            class="machine-status-row">
+                                            <span class="machine-status-name">{{ status.shift.name }}</span>
+                                            <span
+                                                :class="{ 'status-punched': /^\d{2}:\d{2}:\d{2}$/.test(status.incoming), 'status-active': status.incomingActive, 'status-pending': status.incoming === '未开启', 'status-missing': status.incoming === '未打卡' }">{{
+                                                status.incoming }}</span>
+                                            <span
+                                                :class="{ 'status-punched': /^\d{2}:\d{2}:\d{2}$/.test(status.outgoing), 'status-active': status.outgoingActive, 'status-pending': status.outgoing === '未开启', 'status-missing': status.outgoing === '未打卡' }">{{
+                                                status.outgoing }}</span>
+                                        </div>
+                                        <p v-if="!todayStatuses.length" class="machine-status-empty">暂无打卡时段</p>
+                                    </div>
+                                </section>
+                                <svg class="screen-wave" viewBox="0 0 708 240" preserveAspectRatio="none"
+                                    aria-hidden="true">
+                                    <path d="M0 146 C160 24 280 112 414 86 C550 66 602 12 708 0 V240 H0 Z"
+                                        fill="currentColor" />
+                                </svg>
                             </div>
                             <div v-else :key="page" class="screen-content" :inert="!!modal">
-                            <!-- 打卡记录页 -->
-                            <section v-if="page === 'records'" class="page records">
-                                <!-- 顶部周 -->
-                                <div class="week-picker"><button class="icon-button" aria-label="上一周" @click="moveWeek(-1)">
-                                        <ChevronLeft :size="20" />
-                                    </button><span>{{ dates[0].replaceAll('-', '.') }} — {{ dates[6].replaceAll('-', '.') }}</span><button
-                                        class="icon-button" aria-label="下一周" @click="moveWeek(1)">
-                                        <ChevronRight :size="20" />
-                                    </button></div>
+                                <!-- 打卡记录页 -->
+                                <section v-if="page === 'records'" class="page records">
+                                    <!-- 顶部周 -->
+                                    <div class="week-picker"><button class="icon-button" aria-label="上一周"
+                                            @click="moveWeek(-1)">
+                                            <ChevronLeft :size="20" />
+                                        </button><span>{{ dates[0].replaceAll('-', '.') }} — {{ dates[6].replaceAll('-',
+                                            '.') }}</span><button class="icon-button" aria-label="下一周"
+                                            @click="moveWeek(1)">
+                                            <ChevronRight :size="20" />
+                                        </button></div>
 
-                                <div class="section-heading">
-                                    <h3>{{ dates.includes(today) ? '本周' : '非本周' }} <button v-if="!dates.includes(today)"
-                                            class="text-button" @click="selectedWeek = today">回到本周</button></h3><span>累计 <b>{{
-                                                duration(shownTotal) }}</b></span>
-                                </div>
-                                <!-- 周打卡记录 -->
-                                <!-- 若无打卡记录，显示 -->
-                                <div v-if="!days.length" class="empty">
-                                    <CalendarDays :size="38" :stroke-width="1.2" />
-                                    <h3>这一周还没有打卡</h3><button class="text-button" @click="editPunch()">补一条打卡记录
-                                        <Plus :size="15" />
-                                    </button>
-                                </div>
-                                <!-- 若有打卡记录，显示 -->
-                                <article v-for="day in days" :key="day.date" class="day-card"><div class="day-heading">
-                                    <button class="day-toggle" :aria-expanded="!collapsed.includes(day.date)"
-                                        @click="collapsed = collapsed.includes(day.date) ? collapsed.filter(d => d !== day.date) : [...collapsed, day.date]">
-                                        <strong>{{ pretty(day.date, true) }}</strong>
-                                        <ChevronRight :size="16" :class="{ rotated: !collapsed.includes(day.date) }" />
-                                    </button>
-                                </div>
-                                    <div v-if="!collapsed.includes(day.date)" class="day-content">
-                                        <table class="daily-status-table">
-                                            <thead>
-                                                <tr><th scope="col">打卡时段</th><th scope="col">签到</th><th scope="col">签退</th><th scope="col">打卡时长</th></tr>
-                                            </thead>
-                                            <tbody>
-                                                <tr v-for="group in day.groups" :key="group.shift.id">
-                                                    <th scope="row">{{ group.shift.name }}</th>
-                                                    <td :class="group.start ? 'status-punched' : 'status-missing'">{{ group.start?.time ?? '未打卡' }}</td>
-                                                    <td :class="group.end ? 'status-punched' : 'status-missing'">{{ group.end?.time ?? '未打卡' }}</td>
-                                                    <td :class="group.total > 0 ? 'status-punched' : 'status-missing'">{{ duration(group.total) }}</td>
-                                                </tr>
-                                                <tr v-if="!day.groups.length"><td colspan="4">暂无打卡时段</td></tr>
-                                            </tbody>
-                                        </table>
-                                        <details class="daily-record-details">
-                                            <summary>管理全部记录（{{ day.punches.length }} 条）</summary>
-                                            <div v-for="p in day.punches" :key="p.id" class="record-row"><span class="record-dot"
-                                                    :class="{ outside: classification(p, data.shifts).startsWith('时段外') }"></span>
-                                                <div class="record-label">{{ classification(p, data.shifts) }}<small>{{ p.source ===
-                                                    'manual' ? '手动记录' : '即时打卡' }}</small></div><time>{{ p.time }}</time>
-                                                <button class="small-icon" aria-label="编辑记录" @click="editPunch(p)">
-                                                    <Pencil :size="16" />
-                                                </button>
-                                                <button class="small-icon danger" aria-label="删除记录"
-                                                    @click="askDelete('punch', p.id, `${p.date} ${p.time} 的记录`)">
-                                                    <Trash2 :size="16" />
-                                                </button>
-                                            </div>
-                                        </details>
+                                    <div class="section-heading">
+                                        <h3>{{ dates.includes(today) ? '本周' : '非本周' }} <button
+                                                v-if="!dates.includes(today)" class="text-button"
+                                                @click="selectedWeek = today">回到本周</button></h3><span>累计 <b>{{
+                                                    duration(shownTotal) }}</b></span>
                                     </div>
-                                </article>
-                            </section>
-
-                            <!-- 打卡时段设置页 -->
-                            <section v-else class="page settings">
-                                <!-- 返回按钮 -->
-                                <!-- <button class="text-button" @click="navigate('home')"><ArrowLeft :size="18" /> 返回首页</button> -->
-
-                                <!-- 标题 -->
-                                <div class="settings-intro">
-                                    <h3>设置打卡时段</h3>
-                                </div>
-
-                                <div v-if="!data.shifts.length" class="empty">
-                                    <Clock3 :size="38" :stroke-width="1.2" />
-                                    <h3>添加第一个时段</h3>
-                                    <p>未设置打卡时段时，仍可正常记录打卡</p>
-                                </div>
-                                <article v-for="shift in data.shifts" :key="shift.id" class="shift-card">
-                                    <div class="shift-heading">
-                                        <h3>{{ shift.name }}</h3>
-                                        <div><button class="small-icon" aria-label="编辑时段" @click="editShift(shift)">
-                                                <Pencil :size="17" />
-                                            </button><button class="small-icon danger" aria-label="删除时段"
-                                                @click="askDelete('shift', shift.id, shift.name)">
-                                                <Trash2 :size="17" />
-                                            </button></div>
+                                    <!-- 日历 -->
+                                    <div class="records-week" aria-label="周一至周日打卡时长">
+                                        <div v-for="day in weekDays" :key="day.date" class="records-week-day">
+                                            <span class="records-week-label">{{ day.weekday }}</span>
+                                            <button type="button" class="records-week-date" :class="{ 'is-selected': day.date === selectedWeek, 'is-today': day.date === today }"
+                                                :aria-pressed="day.date === selectedWeek" :aria-label="`查看 ${day.date} 的打卡记录`"
+                                                @click="selectedWeek = day.date">
+                                                <time :datetime="day.date"
+                                                    :aria-current="day.date === today ? 'date' : undefined">{{
+                                                    day.number }}</time>
+                                                <small :class="day.total > 0 ? 'status-punched' : 'status-missing'"
+                                                    :aria-label="`${day.date} 打卡时长 ${duration(day.total)}`">{{
+                                                    duration(day.total) }}</small>
+                                            </button>
+                                        </div>
                                     </div>
-                                    <div class="range-row"><span>签到时间</span><time>{{ shift.inStart }} — {{ shift.inEnd }}</time></div>
-                                    <div class="range-row"><span>签退时间</span><time>{{ shift.outStart }} — {{ shift.outEnd }}</time></div>
-                                </article>
-                                <button class="primary-button" @click="editShift()">
-                                    <Plus :size="20" /> 新增时段
-                                </button>
-                            </section>
+                                    <!-- 选中日期的打卡记录 -->
+                                    <article v-for="day in days" :key="day.date" class="day-card">
+                                        <!-- 表格 -->
+                                        <div class="day-content">
+                                            <table class="daily-status-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th scope="col">打卡时段</th>
+                                                        <th scope="col">签到</th>
+                                                        <th scope="col">签退</th>
+                                                        <th scope="col">打卡时长</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr v-for="group in day.groups" :key="group.shift.id">
+                                                        <th scope="row">{{ group.shift.name }}</th>
+                                                        <td :class="group.start ? 'status-punched' : 'status-missing'">
+                                                            {{ group.start?.time ?? '未打卡' }}</td>
+                                                        <td :class="group.end ? 'status-punched' : 'status-missing'">{{
+                                                            group.end?.time ?? '未打卡' }}</td>
+                                                        <td
+                                                            :class="group.total > 0 ? 'status-punched' : 'status-missing'">
+                                                            {{ duration(group.total) }}</td>
+                                                    </tr>
+                                                    <tr v-if="!day.groups.length">
+                                                        <td colspan="4">暂无打卡时段</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                            <details class="daily-record-details">
+                                                <summary>管理打卡记录（{{ day.punches.length }} 条）</summary>
+                                                <div v-for="p in day.punches" :key="p.id" class="record-row"><span
+                                                        class="record-dot"
+                                                        :class="{ outside: classification(p, data.shifts).startsWith('时段外') }"></span>
+                                                    <div class="record-label">{{ classification(p, data.shifts)
+                                                        }}<small>{{ p.source ===
+                                                            'manual' ? '手动记录' : '即时打卡' }}</small></div><time>{{ p.time
+                                                        }}</time>
+                                                    <button class="small-icon" aria-label="编辑记录" @click="editPunch(p)">
+                                                        <Pencil :size="16" />
+                                                    </button>
+                                                    <button class="small-icon danger" aria-label="删除记录"
+                                                        @click="askDelete('punch', p.id, `${p.date} ${p.time} 的记录`)">
+                                                        <Trash2 :size="16" />
+                                                    </button>
+                                                </div>
+                                            </details>
+                                        </div>
+                                    </article>
+                                </section>
+
+                                <!-- 打卡时段设置页 -->
+                                <section v-else class="page settings">
+                                    <!-- 返回按钮 -->
+                                    <!-- <button class="text-button" @click="navigate('home')"><ArrowLeft :size="18" /> 返回首页</button> -->
+
+                                    <div v-if="!data.shifts.length" class="empty">
+                                        <Clock3 :size="38" :stroke-width="1.2" />
+                                        <h3>添加第一个时段</h3>
+                                        <p>未设置打卡时段时，仍可正常记录打卡</p>
+                                    </div>
+                                    <article v-for="shift in data.shifts" :key="shift.id" class="shift-card">
+                                        <div class="shift-heading">
+                                            <h3>{{ shift.name }}</h3>
+                                            <div><button class="small-icon" aria-label="编辑时段" @click="editShift(shift)">
+                                                    <Pencil :size="17" />
+                                                </button><button class="small-icon danger" aria-label="删除时段"
+                                                    @click="askDelete('shift', shift.id, shift.name)">
+                                                    <Trash2 :size="17" />
+                                                </button></div>
+                                        </div>
+                                        <div class="range-row"><span>签到时间</span><time>{{ shift.inStart }} — {{
+                                                shift.inEnd }}</time></div>
+                                        <div class="range-row"><span>签退时间</span><time>{{ shift.outStart }} — {{
+                                                shift.outEnd }}</time></div>
+                                    </article>
+                                    <button class="primary-button" @click="editShift()">
+                                        <Plus :size="20" /> 新增时段
+                                    </button>
+                                </section>
                             </div>
                             <div class="screen-notification" role="status" aria-atomic="true">
                                 <template v-if="notification">
@@ -270,42 +318,51 @@ function confirmDelete() {
                                 </template>
                             </div>
                             <nav class="screen-nav" :inert="!!modal" aria-label="页面导航">
-                                <button :aria-current="page === 'home' ? 'page' : undefined" @click="navigate('home')">打卡</button>
-                                <button :aria-current="page === 'records' ? 'page' : undefined" @click="navigate('records')">记录</button>
-                                <button :aria-current="page === 'settings' ? 'page' : undefined" @click="navigate('settings')">设置</button>
+                                <button :aria-current="page === 'home' ? 'page' : undefined"
+                                    @click="navigate('home')">打卡</button>
+                                <button :aria-current="page === 'records' ? 'page' : undefined"
+                                    @click="navigate('records')">记录</button>
+                                <button :aria-current="page === 'settings' ? 'page' : undefined"
+                                    @click="navigate('settings')">设置</button>
                             </nav>
-                            <div v-if="modal" class="modal-backdrop" @click.self="closeModal()" @keydown.esc.stop="closeModal()" @keydown="trapModalFocus">
+                            <div v-if="modal" class="modal-backdrop" @click.self="closeModal()"
+                                @keydown.esc.stop="closeModal()" @keydown="trapModalFocus">
                                 <section ref="modalPanel" class="modal" tabindex="-1" role="dialog" aria-modal="true"
                                     :aria-label="modal === 'shift' ? '编辑时段' : modal === 'punch' ? '编辑记录' : '确认删除'">
                                     <header class="modal-header">
-                                        <h3>{{ modal === 'shift' ? '编辑时段' : modal === 'punch' ? '补卡 / 修改记录' : '确认删除' }}</h3><button
-                                            class="icon-button" aria-label="关闭" @click="closeModal()">
+                                        <h3>{{ modal === 'shift' ? '编辑时段' : modal === 'punch' ? '补卡 / 修改记录' : '确认删除' }}
+                                        </h3><button class="icon-button" aria-label="关闭" @click="closeModal()">
                                             <X :size="22" />
                                         </button>
                                     </header>
-                                    <form v-if="modal === 'shift'" @submit.prevent="saveShift"><label>时段名称<input v-model="shiftForm.name"
-                                                maxlength="30" placeholder="例如：日间时段" required autofocus></label><label>签到时间<div
-                                                class="time-inputs"><input v-model="shiftForm.inStart" type="time" step="1" required
-                                                    aria-label="签到开始时间"><span>—</span><input v-model="shiftForm.inEnd" type="time" step="1"
-                                                    required aria-label="签到结束时间"></div></label><label>签退时间<div class="time-inputs"><input
+                                    <form v-if="modal === 'shift'" @submit.prevent="saveShift"><label>时段名称<input
+                                                v-model="shiftForm.name" maxlength="30" placeholder="例如：日间时段" required
+                                                autofocus></label><label>签到时间<div class="time-inputs">
+                                                <input v-model="shiftForm.inStart" type="time" step="1" required
+                                                    aria-label="签到开始时间"><span>—</span><input v-model="shiftForm.inEnd"
+                                                    type="time" step="1" required aria-label="签到结束时间">
+                                            </div></label><label>签退时间<div class="time-inputs"><input
                                                     v-model="shiftForm.outStart" type="time" step="1" required
-                                                    aria-label="签退开始时间"><span>—</span><input v-model="shiftForm.outEnd" type="time" step="1"
-                                                    required aria-label="签退结束时间"></div></label>
+                                                    aria-label="签退开始时间"><span>—</span><input v-model="shiftForm.outEnd"
+                                                    type="time" step="1" required aria-label="签退结束时间"></div></label>
                                         <p class="form-hint">时段精确到秒，允许共用端点，交界秒归后一个时段；签退结束时间可跨午夜。</p>
                                         <p v-if="formError" class="form-error" role="alert">{{ formError }}</p><button
                                             class="primary-button" type="submit">保存时段</button>
                                     </form>
                                     <form v-else-if="modal === 'punch'" @submit.prevent="savePunch"><label>打卡日期<input
-                                                v-model="punchForm.date" type="date" :max="today" required></label><label>打卡时间<input
-                                                v-model="punchForm.time" type="time" step="1" required></label>
+                                                v-model="punchForm.date" type="date" :max="today"
+                                                required></label><label>打卡时间<input v-model="punchForm.time" type="time"
+                                                step="1" required></label>
                                         <p class="form-hint">手动记录会按当前时段自动归类并重新计算工时。</p>
                                         <p v-if="formError" class="form-error" role="alert">{{ formError }}</p><button
                                             class="primary-button" type="submit">保存记录</button>
                                     </form>
                                     <div v-else>
                                         <p class="delete-copy">确定删除「{{ deleting?.label }}」吗？此操作无法撤销，相关工时将重新计算。</p>
-                                        <div class="confirm-actions"><button class="add-button" @click="closeModal()">取消</button><button
-                                                class="primary-button delete-button" @click="confirmDelete">确认删除</button></div>
+                                        <div class="confirm-actions"><button class="add-button"
+                                                @click="closeModal()">取消</button><button
+                                                class="primary-button delete-button"
+                                                @click="confirmDelete">确认删除</button></div>
                                     </div>
                                     <p v-if="error" class="form-error" role="alert">{{ error }}</p>
                                 </section>
@@ -317,8 +374,11 @@ function confirmDelete() {
                     <div class="machine-indicator" aria-hidden="true"></div>
                     <div class="scanner-frame">
                         <div class="scanner-recess">
-                            <button class="scanner-button" aria-label="打卡" @click="punch">
-                                <span class="scanner-light" aria-hidden="true"></span>
+                            <button class="scanner-button" aria-label="长按打卡" @pointerdown="startLongPress"
+                                @pointerup="cancelLongPress" @pointerleave="cancelLongPress"
+                                @pointercancel="cancelLongPress" @keydown.enter.prevent="!$event.repeat && punch()"
+                                @keydown.space.prevent="!$event.repeat && punch()" @contextmenu.prevent>
+                                <!-- <span class="scanner-light" aria-hidden="true"></span> -->
                                 <Fingerprint class="scanner-fingerprint" :stroke-width="1.4" aria-hidden="true" />
                             </button>
                         </div>

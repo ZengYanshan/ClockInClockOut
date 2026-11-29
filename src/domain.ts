@@ -80,10 +80,10 @@ export function weekTotal(punches: Punch[], shifts: Shift[], date: string): numb
 }
 export function classification(punch: Punch, shifts: Shift[]): string {
     for (const shift of shifts) {
-        if (matches(punch.time, shift.inStart, shift.inEnd, shifts)) { return `${shift.name} · 签到`; }
-        if (matches(punch.time, shift.outStart, shift.outEnd, shifts)) { return `${shift.name} · 签退`; }
+        if (matches(punch.time, shift.inStart, shift.inEnd, shifts)) { return `${shift.name} 签到`; }
+        if (matches(punch.time, shift.outStart, shift.outEnd, shifts)) { return `${shift.name} 签退`; }
     }
-    return '范围外 · 不计工时';
+    return '范围外 不计工时';
 }
 
 export function todayShiftStatuses(punches: Punch[], shifts: Shift[], now: Date) {

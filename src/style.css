@@ -1,6 +1,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap');
 
 :root {
+    --status-punched-color: #48ff76;
+    --status-missing-color: #ffe0a3;
     font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     color: #202c43;
     background: #edf1f7;
@@ -520,8 +522,9 @@ footer {
 .small-icon {
     color: #568be0;
     background: #f2f7ff;
-    width: 30px;
-    height: 30px;
+    width: 26px;
+    height: 26px;
+    padding: 5px;
     border-radius: 50%;
     display: inline-flex;
     align-items: center;
@@ -874,8 +877,8 @@ input {
     }
 
     .small-icon {
-        width: 29px;
-        height: 32px;
+        width: 26px;
+        height: 26px;
     }
 }
 
@@ -1202,10 +1205,14 @@ input {
         border-radius: calc(13 * var(--content-unit));
     }
 
-    .icon-button,
-    .small-icon {
+    .icon-button {
         width: calc(44 * var(--content-unit));
         height: calc(44 * var(--content-unit));
+    }
+
+    .small-icon {
+        width: calc(28 * var(--content-unit));
+        height: calc(28 * var(--content-unit));
     }
 
     .icon-button svg,
@@ -1377,7 +1384,11 @@ input {
     vertical-align: middle;
 }
 
-.app-shell .small-icon .lucide,
+.app-shell .small-icon .lucide {
+    width: calc(14 * var(--icon-unit));
+    height: calc(14 * var(--icon-unit));
+}
+
 .app-shell .day-heading > span > .lucide,
 .app-shell .text-button .lucide {
     width: calc(16 * var(--icon-unit));
@@ -1400,11 +1411,17 @@ input {
         --icon-unit: clamp(1px, 0.2532vw, 3.2px);
     }
 
-    .app-shell .icon-button,
-    .app-shell .small-icon {
+    .app-shell .icon-button {
         width: calc(44 * var(--icon-unit));
         height: calc(44 * var(--icon-unit));
         padding: calc(8 * var(--icon-unit));
+        flex-shrink: 0;
+    }
+
+    .app-shell .small-icon {
+        width: calc(28 * var(--icon-unit));
+        height: calc(28 * var(--icon-unit));
+        padding: calc(5 * var(--icon-unit));
         flex-shrink: 0;
     }
 
