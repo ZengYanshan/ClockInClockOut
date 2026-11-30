@@ -217,13 +217,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        webView.evaluateJavascript("Boolean(history.state && (history.state.page !== 'home' || history.state.modal))", value -> {
-            if ("true".equals(value)) {
-                webView.evaluateJavascript("window.history.back();", null);
-            } else {
-                finish();
-            }
-        });
+        finish();
     }
 
     @Override
