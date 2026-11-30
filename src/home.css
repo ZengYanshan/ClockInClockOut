@@ -58,7 +58,7 @@
     color: #f9fbff;
     background: linear-gradient(115deg, #3284fb, #2e7bf2 70%, #3483f8);
     box-shadow: inset 0 0 0 1px #ffffff20, 0 0 calc(3 * var(--machine-unit)) #12345d20;
-    font-family: Arial, 'Microsoft YaHei', sans-serif;
+    font-family: inherit;
 }
 
 .machine-date {

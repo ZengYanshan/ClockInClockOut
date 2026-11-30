@@ -2,6 +2,10 @@
 
 适配手机的 Vue 3 + TypeScript 打卡应用，无需后端，无需联网，使用本地时间。
 
+## 字体
+
+本项目使用 Fusion Pixel（缝合像素）12px 简体中文字体，来自 [v2026.10.25 字体包](https://github.com/TakWolf/fusion-pixel-font/releases/download/2026.10.25/fusion-pixel-font-12px-proportional-otf.woff2-v2026.10.25.zip)。使用的字体文件为 `src/assets/fonts/fusion-pixel-12px-proportional-zh_hans.otf.woff2`，附带的许可证和版权声明保留在同目录的 `OFL.txt` 和 `LICENSES/` 中。
+
 ## 启动
 
 ```sh
