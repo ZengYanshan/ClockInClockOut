@@ -1,7 +1,7 @@
 import { ref } from 'vue';
 
 export type Page = 'home' | 'records' | 'settings';
-export type Modal = 'shift' | 'punch' | 'delete' | null;
+export type Modal = 'shift' | 'punch' | 'delete' | 'import' | null;
 
 export function createNavigation(browser: Window = window) {
     const page = ref<Page>('home');

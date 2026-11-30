@@ -1,9 +1,16 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
-import { ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Fingerprint, Plus, Settings2, ShieldCheck, Trash2, Pencil, X } from 'lucide-vue-next';
+import { Download, Upload, ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Fingerprint, Plus, Settings2, ShieldCheck, Trash2, Pencil, X } from 'lucide-vue-next';
 import { classification, todayShiftStatuses, defaultShifts, punchDate, dayStats, duration, localDate, localTime, validateShifts, weekDates, weekTotal, type Data, type Punch, type Shift } from './domain';
 
+import { parseBackup, mergeBackup, maxBackupBytes } from './backup';
 import { createNavigation } from './navigation';
+
+declare global {
+    interface Window {
+        BackupBridge?: { exportJson: (content: string, name: string) => void; importJson: () => void; };
+    }
+}
 
 const key = 'shike-data-v1';
 const data = ref<Data>({ version: 1, punches: [], shifts: defaultShifts.map(shift => ({ ...shift })) });
@@ -13,7 +20,7 @@ try {
     if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed.version !== 1 || !Array.isArray(parsed.punches) || !Array.isArray(parsed.shifts) || validateShifts(parsed.shifts) || parsed.punches.some((p: Punch) => !p.id || !/^\d{4}-\d{2}-\d{2}$/.test(p.date) || !/^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(p.time))) { throw new Error(); }
-        data.value = { ...parsed, shifts: parsed.shifts.length ? parsed.shifts : defaultShifts.map(shift => ({ ...shift })) };
+        data.value = { ...parsed, shifts: parsed.shifts };
     }
 } catch { error.value = '无法读取本机数据，请检查浏览器存储；原数据未被覆盖。'; }
 const { page, modal, navigate, openModal, closeModal, dispose } = createNavigation();
@@ -89,6 +96,63 @@ function persist(next: Data): boolean {
         return true;
     } catch { error.value = '保存失败：请检查浏览器存储权限或剩余空间。'; return false; }
 }
+const importInput = ref<HTMLInputElement | null>(null);
+const incomingBackup = ref<Data | null>(null);
+function exportBackup() {
+    try {
+        const content = JSON.stringify({ ...data.value, exportedAt: new Date().toISOString() }, null, 4);
+        const name = `打卡备份-${localDate(new Date())}.json`;
+        if (window.BackupBridge) { window.BackupBridge.exportJson(content, name); return; }
+        const url = URL.createObjectURL(new Blob([content], { type: 'application/json;charset=utf-8' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+        notify('已生成 JSON 备份');
+    } catch { error.value = '导出失败，请重试'; }
+}
+function importBackup() {
+    if (window.BackupBridge) { window.BackupBridge.importJson(); }
+    else { importInput.value?.click(); }
+}
+function previewBackup(content: string) {
+    try {
+        incomingBackup.value = parseBackup(content);
+        error.value = '';
+        openModal('import');
+    } catch (issue) { error.value = `导入失败：${issue instanceof Error ? issue.message : '无法读取备份'}`; }
+}
+async function readBackup(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) { return; }
+    if (file.size > maxBackupBytes) { error.value = '备份文件不能超过 4 MB'; return; }
+    try { previewBackup(await file.text()); }
+    catch { error.value = '无法读取备份文件'; }
+}
+function confirmImport(replace: boolean) {
+    if (!incomingBackup.value) { return; }
+    if (replace && !window.confirm('完整恢复会替换全部记录和时段设置。请确认已备份当前数据，是否继续？')) { return; }
+    const next = replace ? incomingBackup.value : mergeBackup(data.value, incomingBackup.value);
+    if (persist(next)) {
+        incomingBackup.value = null;
+        selectedWeek.value = today.value;
+        closeModal();
+        notify('导入成功');
+    }
+}
+function nativeBackupResult(event: Event) {
+    const result = (event as CustomEvent<{ content?: string; error?: string; saved?: boolean }>).detail;
+    if (result.error) { error.value = result.error; }
+    else if (typeof result.content === 'string') { previewBackup(result.content); }
+    else if (result.saved) { notify('备份已保存'); }
+}
+window.addEventListener('backup-result', nativeBackupResult);
+onUnmounted(() => window.removeEventListener('backup-result', nativeBackupResult));
 function punch() {
     const date = new Date();
     const record: Punch = { id: crypto.randomUUID(), date: localDate(date), time: localTime(date), source: 'click' };
@@ -328,9 +392,9 @@ function confirmDelete() {
                             <div v-if="modal" class="modal-backdrop" @click.self="closeModal()"
                                 @keydown.esc.stop="closeModal()" @keydown="trapModalFocus">
                                 <section ref="modalPanel" class="modal" tabindex="-1" role="dialog" aria-modal="true"
-                                    :aria-label="modal === 'shift' ? '编辑时段' : modal === 'punch' ? '编辑记录' : '确认删除'">
+                                    :aria-label="modal === 'shift' ? '编辑时段' : modal === 'punch' ? '编辑记录' : modal === 'import' ? '导入备份' : '确认删除'">
                                     <header class="modal-header">
-                                        <h3>{{ modal === 'shift' ? '编辑时段' : modal === 'punch' ? '补卡 / 修改记录' : '确认删除' }}
+                                        <h3>{{ modal === 'shift' ? '编辑时段' : modal === 'punch' ? '补卡 / 修改记录' : modal === 'import' ? '导入备份' : '确认删除' }}
                                         </h3><button class="icon-button" aria-label="关闭" @click="closeModal()">
                                             <X :size="22" />
                                         </button>
@@ -357,6 +421,12 @@ function confirmDelete() {
                                         <p v-if="formError" class="form-error" role="alert">{{ formError }}</p><button
                                             class="primary-button" type="submit">保存记录</button>
                                     </form>
+                                    <div v-else-if="modal === 'import' && incomingBackup">
+                                        <p class="form-hint">备份包含 {{ incomingBackup.punches.length }} 条打卡记录、{{ incomingBackup.shifts.length }} 个时段。</p>
+                                        <p class="form-hint">合并按日期和时间去重，保留当前时段；完整恢复将替换全部记录及设置，请先导出当前备份。</p>
+                                        <button class="primary-button" @click="confirmImport(false)">合并记录</button>
+                                        <button class="primary-button delete-button" @click="confirmImport(true)">完整恢复</button>
+                                    </div>
                                     <div v-else>
                                         <p class="delete-copy">确定删除「{{ deleting?.label }}」吗？此操作无法撤销，相关工时将重新计算。</p>
                                         <div class="confirm-actions"><button class="add-button"
@@ -371,6 +441,11 @@ function confirmDelete() {
                     </div>
                 </div>
                 <div class="machine-controls" :inert="!!modal">
+                    <div class="machine-backup-buttons" aria-label="数据备份">
+                        <button class="machine-key" aria-label="导出" @click="exportBackup"><Download aria-hidden="true" /></button>
+                        <button class="machine-key" aria-label="导入" @click="importBackup"><Upload aria-hidden="true" /></button>
+                    </div>
+                    <input ref="importInput" type="file" accept=".json,application/json" hidden @change="readBackup" />
                     <div class="machine-indicator" aria-hidden="true"></div>
                     <div class="scanner-frame">
                         <div class="scanner-recess">

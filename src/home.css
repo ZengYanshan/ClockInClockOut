@@ -21,7 +21,7 @@
     flex-direction: column;
     width: 100%;
     max-width: none;
-    min-height: calc(220 * var(--machine-unit));
+    min-height: calc(205 * var(--machine-unit));
     padding: 0;
     position: relative;
     isolation: isolate;
@@ -33,7 +33,7 @@
 .machine-head {
     position: relative;
     margin-top: calc(2.8 * var(--machine-unit));
-    padding: calc(12.2 * var(--machine-unit)) calc(4 * var(--machine-unit)) calc(10.2 * var(--machine-unit));
+    padding: calc(7 * var(--machine-unit)) calc(4 * var(--machine-unit)) calc(7 * var(--machine-unit));
     border-radius: calc(9 * var(--machine-unit));
     background: linear-gradient(110deg, #ffffff04, transparent 50%, #00000010);
     box-shadow:
@@ -122,7 +122,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding-top: calc(3.2 * var(--machine-unit));
+    padding-top: calc(1 * var(--machine-unit));
     padding-bottom: calc(15 * var(--machine-unit));
 }
 
@@ -134,9 +134,53 @@
     box-shadow: inset 0 1px 2px #ffffff60, 0 0 calc(2 * var(--machine-unit)) #51ff5b15;
 }
 
+.machine-backup-buttons {
+    display: flex;
+    gap: calc(6 * var(--machine-unit));
+    margin-bottom: calc(10 * var(--machine-unit));
+}
+
+.machine-controls input[hidden] {
+    display: none;
+}
+
+.machine-key {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(2 * var(--machine-unit));
+    width: calc(21 * var(--machine-unit));
+    min-height: 44px;
+    height: calc(10 * var(--machine-unit));
+    padding: 0;
+    border: 1px solid #68768b80;
+    border-radius: 999px;
+    color: #f5f7ff;
+    background: linear-gradient(145deg, #59677e, #465268);
+    box-shadow: inset 0 1px 1px #ffffff25, 0 3px 4px #11192355;
+    font-size: calc(3.5 * var(--machine-unit));
+    text-shadow: 0 1px 2px #17233e80;
+}
+
+.machine-key svg {
+    width: calc(4.8 * var(--machine-unit));
+    height: calc(4.8 * var(--machine-unit));
+}
+
+.machine-key:active {
+    transform: translateY(2px);
+    background: #404c60;
+    box-shadow: inset 0 2px 4px #15203570;
+}
+
+.machine-key:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 4px;
+}
+
 .scanner-frame {
-    width: calc(55.5 * var(--machine-unit));
-    height: calc(55.6 * var(--machine-unit));
+    width: calc(46 * var(--machine-unit));
+    height: calc(46 * var(--machine-unit));
     margin-top: calc(4.3 * var(--machine-unit));
     padding: calc(3.6 * var(--machine-unit)) calc(3.1 * var(--machine-unit));
     border: calc(.65 * var(--machine-unit)) solid #626c7b;
@@ -197,8 +241,8 @@
 }
 
 .app-shell .scanner-fingerprint {
-    width: calc(26 * var(--machine-unit));
-    height: calc(26 * var(--machine-unit));
+    width: calc(21 * var(--machine-unit));
+    height: calc(21 * var(--machine-unit));
     filter: drop-shadow(0 0 calc(.6 * var(--machine-unit)) #b3ffcccc) drop-shadow(0 0 calc(2 * var(--machine-unit)) #48ff7680);
 }
 
@@ -240,7 +284,7 @@
         padding-top: env(safe-area-inset-top, 0px);
         padding-bottom: env(safe-area-inset-bottom, 0px);
         /* Scale to the available height on shorter phones, respecting safe areas. */
-        --machine-unit: min(1cqw, calc((100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 225));
+        --machine-unit: min(1cqw, calc((100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 210));
     }
 
     .machine-head {
