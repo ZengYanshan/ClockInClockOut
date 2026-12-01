@@ -137,7 +137,7 @@
 .machine-backup-buttons {
     display: flex;
     gap: calc(6 * var(--machine-unit));
-    margin-bottom: calc(10 * var(--machine-unit));
+    margin-bottom: calc(6 * var(--machine-unit));
 }
 
 .machine-controls input[hidden] {
@@ -179,8 +179,8 @@
 }
 
 .scanner-frame {
-    width: calc(46 * var(--machine-unit));
-    height: calc(46 * var(--machine-unit));
+    width: calc(55.5 * var(--machine-unit));
+    height: calc(55.6 * var(--machine-unit));
     margin-top: calc(4.3 * var(--machine-unit));
     padding: calc(3.6 * var(--machine-unit)) calc(3.1 * var(--machine-unit));
     border: calc(.65 * var(--machine-unit)) solid #626c7b;
@@ -351,7 +351,7 @@
     display: none;
 }
 
-.machine-screen .screen-notification .lucide {
+.machine-screen .screen-notification :is(.lucide, .pixel-icon) {
     flex-shrink: 0;
     width: 36px;
     height: 36px;
@@ -382,6 +382,10 @@
 .screen-nav button[aria-current="page"] {
     color: white;
     background-color: rgb(88 166 255 / 55%);
+}
+
+.screen-nav button:active {
+    transform: none;
 }
 
 .machine-screen .week-picker,
@@ -428,7 +432,7 @@
 }
 
 .machine-screen .section-heading {
-    margin: 3cqw 0 2cqw;
+    margin: 3cqw 2cqw 2cqw;
     gap: 1cqw;
 }
 
@@ -517,7 +521,7 @@
     padding: .5cqw;
 }
 
-.machine-screen .record-row .small-icon .lucide {
+.machine-screen .record-row .small-icon :is(.lucide, .pixel-icon) {
     width: 3cqw;
     height: 3cqw;
 }
@@ -604,7 +608,7 @@
     border-bottom: 0;
 }
 
-.machine-screen .lucide {
+.machine-screen :is(.lucide, .pixel-icon) {
     width: 4cqw;
     height: 4cqw;
 }
@@ -618,9 +622,9 @@
     align-items: center;
     justify-content: center;
     padding: 2cqw;
-    background: #092f6baa;
-    backdrop-filter: blur(3px);
-    border-radius: inherit;
+    background: #081a3bcc;
+    backdrop-filter: none;
+    border-radius: 0;
     overflow: hidden;
 }
 
@@ -634,11 +638,16 @@
     overscroll-behavior: contain;
     scrollbar-width: thin;
     scrollbar-color: #a4ceff transparent;
-    border: 1px solid #8dc2ff80;
-    border-radius: 3cqw;
+    /* Nine-slice border keeps the three pixel steps outlined at every corner. */
+    border: 1.5cqw solid transparent;
+    border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2383ceff' fill-rule='evenodd' d='M3 0H9V1H10V2H11V3H12V9H11V10H10V11H9V12H3V11H2V10H1V9H0V3H1V2H2V1H3ZM3 1V2H2V3H1V9H2V10H3V11H9V10H10V9H11V3H10V2H9V1Z'/%3E%3C/svg%3E");
+    border-image-slice: 3;
+    border-image-repeat: stretch;
+    border-radius: 0;
     color: #fff;
-    background: linear-gradient(135deg, #2e7be9, #185ab9);
-    box-shadow: inset 0 1px 0 #ffffff30, 0 2cqw 5cqw #07265560;
+    background: #0047cf;
+    box-shadow: none;
+    clip-path: var(--pixel-corners);
     text-align: left;
     color-scheme: dark;
 }
@@ -650,13 +659,14 @@
     gap: 1cqw;
     margin: 0 -3cqw 2cqw;
     padding: 1cqw 2cqw 1cqw 3cqw;
-    border-bottom: 1px solid #ffffff30;
-    background: #2269cc;
+    border-bottom: .4cqw solid #83ceff;
+    background: #0053e7;
 }
 
 .machine-screen .modal-header h3 {
     margin: 0;
     font-size: 3.6cqw;
+    font-weight: 400;
     color: #fff;
 }
 
@@ -672,9 +682,9 @@
     height: 9cqw;
     margin-top: 1cqw;
     padding: 1cqw 1.5cqw;
-    border: 1px solid #b3d7ff70;
-    border-radius: 1.5cqw;
-    background: #103e854d;
+    border: .4cqw solid #83ceff;
+    border-radius: 0;
+    background: #0038a8;
     color: #fff;
     font-size: 3cqw;
 }
@@ -684,8 +694,9 @@
 }
 
 .machine-screen .modal input:focus-visible {
-    outline: 2px solid #c0e3ff;
-    outline-offset: 1px;
+    outline: .4cqw solid #fff;
+    outline-offset: 0;
+    border-color: #fff;
 }
 
 .machine-screen .modal .time-inputs {
@@ -720,10 +731,10 @@
 .machine-screen .modal .form-error {
     margin: 2cqw 0;
     padding: 2cqw;
-    border: 1px solid #ffb7bb70;
-    border-radius: 1.5cqw;
+    border: .4cqw solid #ffb6ad;
+    border-radius: 0;
     color: #ffe3e5;
-    background: #802e514d;
+    background: #702d55;
     font-size: 2.7cqw;
     line-height: 1.6;
 }
@@ -733,22 +744,55 @@
     min-height: 9cqw;
     margin-top: 2cqw;
     padding: 1cqw 2cqw;
-    border: 1px solid #c5e1ff80;
-    border-radius: 2cqw;
+    border: 0;
+    border-radius: 0;
     color: #fff;
-    background: #ffffff20;
+    background: #83ceff;
     font-size: 3cqw;
+    font-weight: 400;
+    position: relative;
+    isolation: isolate;
+    clip-path: var(--pixel-corners);
+    box-shadow: none;
+    transition: none;
 }
 
-.machine-screen .modal .primary-button {
-    background: #d9edff;
-    color: #164d96;
+.machine-screen .modal .primary-button::before,
+.machine-screen .modal .add-button::before {
+    position: absolute;
+    z-index: -1;
+    inset: .6cqw;
+    background: #227bfa;
+    clip-path: var(--pixel-corners);
+    content: '';
+}
+
+.machine-screen .modal .add-button::before {
+    background: #0047cf;
 }
 
 .machine-screen .modal .delete-button {
-    background: #ad3e5c;
-    border-color: #ffb8c6;
+    background: #ffb6ad;
     color: #fff;
+}
+
+.machine-screen .modal .delete-button::before {
+    background: #ad3e5c;
+}
+
+.machine-screen .modal .icon-button {
+    border-radius: 0;
+    transition: none;
+}
+
+.machine-screen .modal :is(.lucide, .pixel-icon) {
+    stroke-width: 2.5;
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+}
+
+.machine-screen .modal button:hover {
+    filter: brightness(1.15);
 }
 
 .machine-screen .modal .confirm-actions {
@@ -965,3 +1009,254 @@
     text-decoration-thickness: 2px;
     text-underline-offset: .8cqw;
 }
+
+.machine-screen .section-heading h3 {
+    display: flex;
+    align-items: center;
+    gap: 3cqw;
+    line-height: 1.4;
+}
+
+.app-shell .machine-screen .section-heading .text-button {
+    min-height: 0;
+    padding: 0;
+    font: inherit;
+}
+
+/* Shared pixel treatment for the machine display and its three pages. */
+.machine-head {
+    --pixel-corners: polygon(0 1.5cqw, .5cqw 1.5cqw, .5cqw 1cqw, 1cqw 1cqw, 1cqw .5cqw, 1.5cqw .5cqw, 1.5cqw 0, calc(100% - 1.5cqw) 0, calc(100% - 1.5cqw) .5cqw, calc(100% - 1cqw) .5cqw, calc(100% - 1cqw) 1cqw, calc(100% - .5cqw) 1cqw, calc(100% - .5cqw) 1.5cqw, 100% 1.5cqw, 100% calc(100% - 1.5cqw), calc(100% - .5cqw) calc(100% - 1.5cqw), calc(100% - .5cqw) calc(100% - 1cqw), calc(100% - 1cqw) calc(100% - 1cqw), calc(100% - 1cqw) calc(100% - .5cqw), calc(100% - 1.5cqw) calc(100% - .5cqw), calc(100% - 1.5cqw) 100%, 1.5cqw 100%, 1.5cqw calc(100% - .5cqw), 1cqw calc(100% - .5cqw), 1cqw calc(100% - 1cqw), .5cqw calc(100% - 1cqw), .5cqw calc(100% - 1.5cqw), 0 calc(100% - 1.5cqw));
+}
+
+.machine-head .screen-bezel {
+    border-radius: 0;
+    background: #131e2e;
+    box-shadow: none;
+    clip-path: var(--pixel-corners);
+}
+
+.machine-head .machine-screen {
+    border-radius: 0;
+    background: #0053e7;
+    box-shadow: inset 0 -.8cqw #65b5ff;
+    clip-path: var(--pixel-corners);
+    -webkit-font-smoothing: none;
+}
+
+.machine-screen .settings {
+    padding: 3.5cqw 2.7cqw 3cqw;
+}
+
+.machine-screen .settings .shift-card,
+.machine-screen .records .week-picker,
+.machine-screen .records .day-card,
+.machine-screen .machine-today,
+.machine-screen .settings > .primary-button {
+    position: relative;
+    isolation: isolate;
+    border: 0;
+    border-radius: 0;
+    background: #83ceff;
+    box-shadow: none;
+    clip-path: var(--pixel-corners);
+}
+
+.machine-screen .settings .shift-card::before,
+.machine-screen .records .week-picker::before,
+.machine-screen .records .day-card::before,
+.machine-screen .machine-today::before,
+.machine-screen .settings > .primary-button::before {
+    position: absolute;
+    z-index: -1;
+    inset: .6cqw;
+    background: #0047cf;
+    clip-path: var(--pixel-corners);
+    content: '';
+}
+
+.machine-screen .settings .shift-card {
+    margin: 0 0 1.8cqw;
+    padding: 1.8cqw 3.5cqw 2.5cqw;
+}
+
+.machine-screen .settings .shift-heading {
+    flex-wrap: nowrap;
+    gap: 1cqw;
+    margin-bottom: 1.4cqw;
+}
+
+.machine-screen .settings .shift-heading h3 {
+    color: #fff;
+    font-size: 4.6cqw;
+    font-weight: 400;
+    line-height: 1.25;
+}
+
+.machine-screen .settings .shift-heading > div {
+    flex-shrink: 0;
+    gap: 2cqw;
+}
+
+.machine-screen .settings .small-icon {
+    width: 7cqw;
+    height: 6.5cqw;
+    padding: 1.2cqw;
+    border-radius: 0;
+    transition: none;
+}
+
+.machine-screen .settings .small-icon :is(.lucide, .pixel-icon) {
+    width: 4cqw;
+    height: 4cqw;
+    stroke-width: 2.5;
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+}
+
+.machine-screen .settings .small-icon.danger {
+    color: #ffb6ad;
+}
+
+.machine-screen .settings .range-row {
+    flex-wrap: nowrap;
+    align-items: baseline;
+    gap: 1cqw;
+    margin-top: .9cqw;
+    color: #fff;
+    font-size: 3.2cqw;
+    line-height: 1.35;
+}
+
+.machine-screen .settings .range-row > span {
+    flex-shrink: 0;
+    color: #fff;
+}
+
+.machine-screen .settings .range-row time {
+    color: #fff;
+    font-size: inherit;
+    white-space: nowrap;
+}
+
+.machine-screen .settings > .primary-button {
+    width: 100%;
+    min-height: 10cqw;
+    margin-top: .5cqw;
+    padding: 1.5cqw 3cqw;
+    gap: 2cqw;
+    color: #fff;
+    font-size: 4cqw;
+    font-weight: 400;
+    transition: none;
+}
+
+.machine-screen .settings > .primary-button::before {
+    background: #227bfa;
+}
+
+.machine-screen .settings > .primary-button :is(.lucide, .pixel-icon) {
+    width: 4.5cqw;
+    height: 4.5cqw;
+    stroke-width: 3;
+    stroke-linecap: square;
+}
+
+.machine-head .screen-nav {
+    margin: 0 1cqw .8cqw;
+    border-top: .6cqw solid #6cbaff;
+}
+
+.machine-head .screen-nav button {
+    min-height: 10cqw;
+    border-radius: 0;
+    color: #fff;
+    font-size: 4.6cqw;
+    line-height: 1;
+    transition: none;
+}
+
+.machine-head .screen-nav button[aria-current="page"] {
+    background: #2388ff;
+    clip-path: var(--pixel-corners);
+}
+
+.machine-screen .settings .small-icon:hover,
+.machine-screen .settings > .primary-button:hover {
+    filter: brightness(1.15);
+}
+
+.machine-screen .screen-wave {
+    display: none;
+}
+
+.machine-screen .machine-today {
+    padding: 1cqw 2cqw;
+    margin: 2cqw 2.7cqw 3cqw;
+}
+
+.machine-screen .machine-status-heading {
+    color: #fff;
+    border-bottom: .3cqw solid #83ceff;
+}
+
+.machine-screen .records {
+    padding: 3.5cqw 2.7cqw 3cqw;
+}
+
+.machine-screen .records .week-picker {
+    padding: .6cqw;
+    font-size: 2.7cqw;
+}
+
+.machine-screen .records .day-card {
+    margin-top: 2cqw;
+    padding: 1.5cqw 1cqw;
+}
+
+.machine-screen .records .records-week-date {
+    border-radius: 0;
+    clip-path: var(--pixel-corners);
+}
+
+.machine-screen .records .records-week-date.is-selected {
+    background: #2388ff;
+}
+
+.machine-screen .records .records-week-label,
+.machine-screen .records .daily-status-table thead,
+.machine-screen .records .daily-record-details summary {
+    color: #fff;
+}
+
+.machine-screen .records .daily-status-table thead {
+    border-bottom: .3cqw solid #83ceff;
+}
+
+.machine-screen .records .icon-button,
+.machine-screen .records .small-icon,
+.machine-screen .records .text-button {
+    border-radius: 0;
+    transition: none;
+}
+
+.machine-screen .records :is(.lucide, .pixel-icon) {
+    stroke-width: 2.5;
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+}
+
+.machine-screen .records .danger {
+    color: #ffb6ad;
+}
+
+.machine-screen .records .icon-button:hover,
+.machine-screen .records .small-icon:hover,
+.machine-screen .records .text-button:hover {
+    background: #2388ff;
+}
+
+.machine-screen .records .week-picker button:hover,
+.machine-screen .records .week-picker button:active {
+    background: transparent;
+}
+

@@ -83,7 +83,7 @@ export function classification(punch: Punch, shifts: Shift[]): string {
         if (matches(punch.time, shift.inStart, shift.inEnd, shifts)) { return `${shift.name} 签到`; }
         if (matches(punch.time, shift.outStart, shift.outEnd, shifts)) { return `${shift.name} 签退`; }
     }
-    return '范围外 不计工时';
+    return '范围外 不计打卡时长';
 }
 
 export function todayShiftStatuses(punches: Punch[], shifts: Shift[], now: Date) {
@@ -94,7 +94,7 @@ export function todayShiftStatuses(punches: Punch[], shifts: Shift[], now: Date)
         shift,
         incomingActive: matches(time, shift.inStart, shift.inEnd, shifts),
         outgoingActive: time >= shift.outStart && matches(time, shift.outStart, shift.outEnd, shifts),
-        incoming: start?.time ?? (time < shift.inStart ? '未开启' : '未打卡'),
-        outgoing: end?.time ?? (time < shift.outStart ? '未开启' : '未打卡'),
+        incoming: start?.time ?? (time < shift.inStart ? '未开始' : '未打卡'),
+        outgoing: end?.time ?? (time < shift.outStart ? '未开始' : '未打卡'),
     }));
 }

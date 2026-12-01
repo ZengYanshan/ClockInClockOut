@@ -6,7 +6,7 @@ const afternoon: Shift = { id: 'b', name: '下午', inStart: '13:50:00', inEnd: 
 function records(times: string[], date = '2026-11-24'): Punch[] {
     return times.map((time, index) => ({ id: String(index), date, time, source: 'click' }));
 }
-describe('工时统计', () => {
+describe('打卡时长统计', () => {
     it('多班段累加，选最早签到与最晚签退，忽略范围外记录', () => {
         const result = dayStats(records(['08:55:00', '09:01:00', '11:55:00', '12:05:00', '13:55:00', '18:05:00', '22:00:00']), [morning, afternoon]);
         expect(result.total).toBe(26400);
@@ -54,7 +54,7 @@ describe('本地周汇总', () => {
 describe('图片预置范围', () => {
     it('三个范围通过校验，交界秒唯一归类', () => {
         expect(validateShifts(defaultShifts)).toBe('');
-        for (const [time, label] of [['10:30:00', '上午 签退'], ['12:45:00', '下午 签到'], ['15:30:00', '下午 签退'], ['18:15:00', '晚上 签到'], ['21:00:00', '晚上 签退'], ['00:30:00', '晚上 签退'], ['00:30:01', '范围外 不计工时']]) {
+        for (const [time, label] of [['10:30:00', '上午 签退'], ['12:45:00', '下午 签到'], ['15:30:00', '下午 签退'], ['18:15:00', '晚上 签到'], ['21:00:00', '晚上 签退'], ['00:30:00', '晚上 签退'], ['00:30:01', '范围外 不计打卡时长']]) {
             expect(classification(records([time])[0], defaultShifts)).toBe(label);
         }
     });
@@ -72,11 +72,11 @@ describe('图片预置范围', () => {
 describe('今日打卡状态', () => {
     it('按签到和签退各自的开始时间切换状态', () => {
         const before = todayShiftStatuses([], [morning], new Date('2026-11-24T08:49:59'))[0];
-        expect(before.incoming).toBe('未开启');
-        expect(before.outgoing).toBe('未开启');
+        expect(before.incoming).toBe('未开始');
+        expect(before.outgoing).toBe('未开始');
         const started = todayShiftStatuses([], [morning], new Date('2026-11-24T08:50:00'))[0];
         expect(started.incoming).toBe('未打卡');
-        expect(started.outgoing).toBe('未开启');
+        expect(started.outgoing).toBe('未开始');
         expect(todayShiftStatuses([], [morning], new Date('2026-11-24T11:50:00'))[0].outgoing).toBe('未打卡');
     });
     it('显示今日最早签到和最晚签退，排除其他日期', () => {
@@ -87,8 +87,8 @@ describe('今日打卡状态', () => {
     });
     it('凌晨签退归前一天，不显示为今日已打卡', () => {
         const status = todayShiftStatuses(records(['00:10:00']), defaultShifts, new Date('2026-11-24T00:15:00'))[2];
-        expect(status.incoming).toBe('未开启');
-        expect(status.outgoing).toBe('未开启');
+        expect(status.incoming).toBe('未开始');
+        expect(status.outgoing).toBe('未开始');
         expect(todayShiftStatuses([], [], new Date('2026-11-24T12:00:00'))).toEqual([]);
     });
 });
@@ -118,7 +118,7 @@ describe('当前打卡窗口高亮', () => {
         const evening = todayShiftStatuses([], defaultShifts, new Date('2026-11-24T23:59:59'))[2];
         expect(evening.outgoingActive).toBe(true);
         const nextDay = todayShiftStatuses([], defaultShifts, new Date('2026-11-25T00:00:00'))[2];
-        expect(nextDay.outgoing).toBe('未开启');
+        expect(nextDay.outgoing).toBe('未开始');
         expect(nextDay.outgoingActive).toBe(false);
     });
 });

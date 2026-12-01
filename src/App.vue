@@ -3,6 +3,8 @@ import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 import { Download, Upload, ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Fingerprint, Plus, Settings2, ShieldCheck, Trash2, Pencil, X } from 'lucide-vue-next';
 import { classification, todayShiftStatuses, defaultShifts, punchDate, dayStats, duration, localDate, localTime, validateShifts, weekDates, weekTotal, type Data, type Punch, type Shift } from './domain';
 
+import PixelIcon from './PixelIcon.vue';
+
 import { parseBackup, mergeBackup, maxBackupBytes } from './backup';
 import { createNavigation } from './navigation';
 
@@ -201,7 +203,7 @@ function saveShift() {
     const shifts = [...data.value.shifts.filter(s => s.id !== shiftForm.value.id), { ...shiftForm.value, name: shiftForm.value.name.trim() }];
     formError.value = validateShifts(shifts);
     if (formError.value) { return; }
-    if (persist({ ...data.value, shifts })) { closeModal(); notify('时段已保存，历史工时已重新计算'); }
+    if (persist({ ...data.value, shifts })) { closeModal(); notify('时段已保存，历史打卡时长已重新计算'); }
 }
 function savePunch() {
     const p = { ...punchForm.value, source: 'manual' as const };
@@ -218,7 +220,7 @@ function askDelete(kind: 'shift' | 'punch', id: string, label: string) {
 function confirmDelete() {
     const target = deleting.value!;
     const next = target.kind === 'shift' ? { ...data.value, shifts: data.value.shifts.filter(s => s.id !== target.id) } : { ...data.value, punches: data.value.punches.filter(p => p.id !== target.id) };
-    if (persist(next)) { closeModal(); notify('已删除，工时已重新计算'); }
+    if (persist(next)) { closeModal(); notify('已删除，打卡时长已重新计算'); }
 }
 </script>
 
@@ -244,10 +246,10 @@ function confirmDelete() {
                                             class="machine-status-row">
                                             <span class="machine-status-name">{{ status.shift.name }}</span>
                                             <span
-                                                :class="{ 'status-punched': /^\d{2}:\d{2}:\d{2}$/.test(status.incoming), 'status-active': status.incomingActive, 'status-pending': status.incoming === '未开启', 'status-missing': status.incoming === '未打卡' }">{{
+                                                :class="{ 'status-punched': /^\d{2}:\d{2}:\d{2}$/.test(status.incoming), 'status-active': status.incomingActive, 'status-pending': status.incoming === '未开始', 'status-missing': status.incoming === '未打卡' }">{{
                                                 status.incoming }}</span>
                                             <span
-                                                :class="{ 'status-punched': /^\d{2}:\d{2}:\d{2}$/.test(status.outgoing), 'status-active': status.outgoingActive, 'status-pending': status.outgoing === '未开启', 'status-missing': status.outgoing === '未打卡' }">{{
+                                                :class="{ 'status-punched': /^\d{2}:\d{2}:\d{2}$/.test(status.outgoing), 'status-active': status.outgoingActive, 'status-pending': status.outgoing === '未开始', 'status-missing': status.outgoing === '未打卡' }">{{
                                                 status.outgoing }}</span>
                                         </div>
                                         <p v-if="!todayStatuses.length" class="machine-status-empty">暂无打卡时段</p>
@@ -265,17 +267,17 @@ function confirmDelete() {
                                     <!-- 顶部周 -->
                                     <div class="week-picker"><button class="icon-button" aria-label="上一周"
                                             @click="moveWeek(-1)">
-                                            <ChevronLeft :size="20" />
+                                            <PixelIcon name="chevron-left" :size="20" />
                                         </button><span>{{ dates[0].replaceAll('-', '.') }} — {{ dates[6].replaceAll('-',
                                             '.') }}</span><button class="icon-button" aria-label="下一周"
                                             @click="moveWeek(1)">
-                                            <ChevronRight :size="20" />
+                                            <PixelIcon name="chevron-right" :size="20" />
                                         </button></div>
 
                                     <div class="section-heading">
                                         <h3>{{ dates.includes(today) ? '本周' : '非本周' }} <button
                                                 v-if="!dates.includes(today)" class="text-button"
-                                                @click="selectedWeek = today">回到本周</button></h3><span>累计 <b>{{
+                                                @click="selectedWeek = today">回到本周</button></h3><span>累计<b>{{
                                                     duration(shownTotal) }}</b></span>
                                     </div>
                                     <!-- 日历 -->
@@ -333,11 +335,11 @@ function confirmDelete() {
                                                             'manual' ? '手动记录' : '即时打卡' }}</small></div><time>{{ p.time
                                                         }}</time>
                                                     <button class="small-icon" aria-label="编辑记录" @click="editPunch(p)">
-                                                        <Pencil :size="16" />
+                                                        <PixelIcon name="pencil" :size="16" />
                                                     </button>
                                                     <button class="small-icon danger" aria-label="删除记录"
                                                         @click="askDelete('punch', p.id, `${p.date} ${p.time} 的记录`)">
-                                                        <Trash2 :size="16" />
+                                                        <PixelIcon name="trash" :size="16" />
                                                     </button>
                                                 </div>
                                             </details>
@@ -351,7 +353,7 @@ function confirmDelete() {
                                     <!-- <button class="text-button" @click="navigate('home')"><ArrowLeft :size="18" /> 返回首页</button> -->
 
                                     <div v-if="!data.shifts.length" class="empty">
-                                        <Clock3 :size="38" :stroke-width="1.2" />
+                                        <PixelIcon name="clock" :size="38" :stroke-width="1.2" />
                                         <h3>添加第一个时段</h3>
                                         <p>未设置打卡时段时，仍可正常记录打卡</p>
                                     </div>
@@ -359,10 +361,10 @@ function confirmDelete() {
                                         <div class="shift-heading">
                                             <h3>{{ shift.name }}</h3>
                                             <div><button class="small-icon" aria-label="编辑时段" @click="editShift(shift)">
-                                                    <Pencil :size="17" />
+                                                    <PixelIcon name="pencil" :size="17" />
                                                 </button><button class="small-icon danger" aria-label="删除时段"
                                                     @click="askDelete('shift', shift.id, shift.name)">
-                                                    <Trash2 :size="17" />
+                                                    <PixelIcon name="trash" :size="17" />
                                                 </button></div>
                                         </div>
                                         <div class="range-row"><span>签到时间</span><time>{{ shift.inStart }} — {{
@@ -371,13 +373,13 @@ function confirmDelete() {
                                                 shift.outEnd }}</time></div>
                                     </article>
                                     <button class="primary-button" @click="editShift()">
-                                        <Plus :size="20" /> 新增时段
+                                        <PixelIcon name="plus" :size="20" /> 新增时段
                                     </button>
                                 </section>
                             </div>
                             <div class="screen-notification" role="status" aria-atomic="true">
                                 <template v-if="notification">
-                                    <Check :size="36" aria-hidden="true" />
+                                    <PixelIcon name="check" :size="36" aria-hidden="true" />
                                     <span>{{ notification }}</span>
                                 </template>
                             </div>
@@ -396,7 +398,7 @@ function confirmDelete() {
                                     <header class="modal-header">
                                         <h3>{{ modal === 'shift' ? '编辑时段' : modal === 'punch' ? '补卡 / 修改记录' : modal === 'import' ? '导入备份' : '确认删除' }}
                                         </h3><button class="icon-button" aria-label="关闭" @click="closeModal()">
-                                            <X :size="22" />
+                                            <PixelIcon name="close" :size="22" />
                                         </button>
                                     </header>
                                     <form v-if="modal === 'shift'" @submit.prevent="saveShift"><label>时段名称<input
@@ -417,7 +419,7 @@ function confirmDelete() {
                                                 v-model="punchForm.date" type="date" :max="today"
                                                 required></label><label>打卡时间<input v-model="punchForm.time" type="time"
                                                 step="1" required></label>
-                                        <p class="form-hint">手动记录会按当前时段自动归类并重新计算工时。</p>
+                                        <p class="form-hint">手动记录会按当前时段自动归类并重新计算打卡时长。</p>
                                         <p v-if="formError" class="form-error" role="alert">{{ formError }}</p><button
                                             class="primary-button" type="submit">保存记录</button>
                                     </form>
@@ -428,7 +430,7 @@ function confirmDelete() {
                                         <button class="primary-button delete-button" @click="confirmImport(true)">完整恢复</button>
                                     </div>
                                     <div v-else>
-                                        <p class="delete-copy">确定删除「{{ deleting?.label }}」吗？此操作无法撤销，相关工时将重新计算。</p>
+                                        <p class="delete-copy">确定删除「{{ deleting?.label }}」吗？此操作无法撤销，相关打卡时长将重新计算。</p>
                                         <div class="confirm-actions"><button class="add-button"
                                                 @click="closeModal()">取消</button><button
                                                 class="primary-button delete-button"
