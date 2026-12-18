@@ -24,12 +24,14 @@ npm run build
 
 ## Android APK
 
+### Debug
+
 已添加 Android 原生 WebView 容器，网页资源内置，支持离线运行。APK 内的数据与浏览器中的数据独立，卸载应用或清除应用数据会删除本机记录。
 
 Windows 构建需要 JDK 17、Android SDK（Platform 35、Build Tools 34.0.0），在 `android/local.properties` 中配置 `sdk.dir`，或设置 `ANDROID_HOME`。然后执行：
 
 ```sh
-npm run build:apk
+npm run build:apk:debug
 ```
 
 产物为 `android/app/build/outputs/apk/debug/app-debug.apk`，是使用调试密钥签名的可安装测试包。正式上架时需另行配置发布签名。最低支持 Android 7.0，系统 WebView 需要支持现代网页功能（包括 `crypto.randomUUID`）。构建脚本会在打包前重新生成网页资源。
@@ -41,6 +43,40 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
 `-r` 表示覆盖安装并保留已有应用数据。
+
+### Release
+
+构建 Release 包：
+
+```powershell
+npm run build:apk:release;
+```
+
+产物为 `android/app/build/outputs/apk/release/app-release-unsigned.apk`。
+
+APK 对齐：
+
+```powershell
+& "zipalign.exe" -f -v 4 `
+    android/app/build/outputs/apk/release/app-release-unsigned.apk `
+    output/ClockInClockOut-aligned.apk;
+```
+
+APK 签名：
+
+```powershell
+& "apksigner.bat" sign `
+    --ks "path\to\clock-in-clock-out.jks" `
+    --out output/ClockInClockOut-release.apk `
+    output/ClockInClockOut-aligned.apk;
+```
+
+验证签名：
+
+```powershell
+& "apksigner.bat" verify `
+    --verbose --print-certs output/ClockInClockOut-release.apk;
+```
 
 ## 使用说明
 
